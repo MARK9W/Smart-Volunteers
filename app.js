@@ -1,4 +1,4 @@
-window.__MARK_ADMIN_APP_VERSION__ = 'sheets7-20261130-r80-hide-source';
+window.__MARK_ADMIN_APP_VERSION__ = 'sheets7-20261201-r81-quiet-refresh';
 const $ = s => document.querySelector(s);
 (function(){const s=$('#logoimg').src;document.querySelectorAll('img[data-logo]').forEach(i=>i.src=s);$('#fav').href=s;$('#fav2').href=s;})();
 let TOKEN = null, USER = null, MAXD = 5, HOUSES = [], period = currentWeekPeriod();
@@ -149,18 +149,20 @@ function applyFresh(fn,args,r){
     else if(fn==='api_getHouses'){HOUSES=r.houses;housesAt=Date.now();if(map)drawMarkers(false);}
   }catch(e){console.error('แสดงข้อมูลใหม่ไม่สำเร็จ',e);}
 }
-function callRead(fn,args,fresh){
-  if(!READ_TTL[fn])return callNetwork(fn,...args);
+function callRead(fn,args,fresh,quiet){
+  if(!READ_TTL[fn])return callServer(fn,args,!!quiet);
   const key=readKey(fn,args);
   if(!fresh){
     const hit=cachedEntry(key),age=hit?Date.now()-hit.t:0;
     if(hit&&age<=hit.ttl)return Promise.resolve(hit.data);
     if(hit&&SWR_FN[fn]&&age<=STALE_MAX){revalidate(fn,args,key,hit.data);return Promise.resolve(hit.data);}
   }
-  return fetchRead(fn,args,key,false);
+  return fetchRead(fn,args,key,!!quiet);
 }
 function call(fn,...args){return callRead(fn,args,false);}
 function callFresh(fn,...args){return callRead(fn,args,true);}
+// r81: ซิงก์ข้อมูลเบื้องหลังโดยไม่ขึ้นหน้าต่างโหลดบังจอ
+function callFreshQuiet(fn,...args){return callRead(fn,args,true,true);}
 
 const ls = { get: k => { try { return localStorage.getItem(k) } catch (e) { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch (e) {} }, del: k => { try { localStorage.removeItem(k) } catch (e) {} } };
 
@@ -593,11 +595,11 @@ function pinIcon(color, ch) {
   const houseSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9"/><path d="M9 21v-7h6v7"/></svg>';
   return L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28], html: `<div class="pin" style="background:${color}"><span>${houseSvg}</span></div>` });
 }
-async function loadHouses(force) {
+async function loadHouses(force, quiet) {
   if (!TOKEN) return;
   if (!force && HOUSES.length) { if (map) { drawMarkers(!fitted); fitted = true; } return; }
   try {
-    const r = await (force ? callFresh('api_getHouses', TOKEN) : call('api_getHouses', TOKEN));
+    const r = await (force ? (quiet ? callFreshQuiet('api_getHouses', TOKEN) : callFresh('api_getHouses', TOKEN)) : call('api_getHouses', TOKEN));
     if (!r.ok) return;
     HOUSES = r.houses; housesAt = Date.now(); if (map) { drawMarkers(!fitted); if (HOUSES.length) fitted = true; }
   } catch (e) {}
@@ -1043,7 +1045,7 @@ async function pqRetryPhoto(it) {
   let last = '';
   for (let i = 0; i < 3; i++) {
     try {
-      const r = await call('api_attachCheckinPhoto', TOKEN, it.id, it.photo, 'image/jpeg');
+      const r = await callServer('api_attachCheckinPhoto', [TOKEN, it.id, it.photo, 'image/jpeg'], true);
       if (r && r.ok && r.photoOk) { toast('บันทึกรูปเช็คชื่อสำเร็จ ✓'); invalidateStats(); return; }
       last = (r && (r.photoWarning || r.error)) || '';
     } catch (e) { last = (e && e.message) || String(e); }
@@ -1060,7 +1062,7 @@ async function pqFlush() {
     while (q.length) {
       const it = q[0];
       try {
-        const r = await call('api_checkin', TOKEN, it.id, it.lat, it.lng, it.acc, it.photo, 'image/jpeg');
+        const r = await callServer('api_checkin', [TOKEN, it.id, it.lat, it.lng, it.acc, it.photo, 'image/jpeg'], true);   // r81: ส่งเบื้องหลัง ไม่บังฟอร์มลูกน้ำ
         if (r && r.ok) {
           q.shift(); pqSet(q); okAny = true;
           if (r.photoOk === false) pqRetryPhoto(it);
@@ -1079,7 +1081,7 @@ async function pqFlush() {
       } catch (e) { toast('ส่งเช็คชื่อไม่สำเร็จ (' + ((e && e.message) || e) + ') จะลองส่งใหม่อัตโนมัติ', 6000); break; }
     }
   } finally { pqBusy = false; }
-  if (okAny) { invalidateStats(); loadHouses(true); }
+  if (okAny) { invalidateStats(); loadHouses(true, true); }
 }
 window.addEventListener('online', () => pqFlush());
 setInterval(() => { if (pqGet().length) pqFlush(); }, 20000);
@@ -1495,7 +1497,7 @@ async function saveLarvae() {
       }
     }
     toast(L.edit ? 'แก้ไขผลสำรวจสำเร็จ ✓' : 'บันทึกผลสำรวจสำเร็จ ✓');
-    closeModal(); drawMarkers(false); loadHouses(true);
+    closeModal(); drawMarkers(false); loadHouses(true, true);
   } catch (e) {
     toast('บันทึกไม่สำเร็จ: ' + (e.message || e));
     btn.disabled = false; btn.textContent = label;
