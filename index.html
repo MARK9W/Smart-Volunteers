@@ -8,7 +8,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="MARK อสม.">
-<link rel="manifest" href="manifest.webmanifest">
 <title>MARK.SATHINGPHRA Smart Volunteers</title>
 <link rel="icon" id="fav" href="">
 <link rel="mark-logo" id="fav2" href="">
@@ -569,9 +568,17 @@
 <div id="toast"></div>
 <div id="errbar" style="display:none;position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;border-radius:12px;padding:10px 12px;font:13px/1.4 sans-serif;word-break:break-word"></div>
  
-<script src="config.js"></script>
-<script src="gas-bridge.js"></script>
-<script src="pwa.js"></script>
+<script>
+/* r82: เปิดผ่าน Google Apps Script จะไม่มีไฟล์ config.js / gas-bridge.js / pwa.js / app.js / manifest ให้โหลด
+   (โหลดแล้วได้ 404) จึงโหลดเฉพาะตอนโฮสต์แบบไฟล์ (PWA) เท่านั้น ส่วนบน GAS จะดึงโค้ดแอปจาก getAppJs() ใน Appbundle.gs */
+(function () {
+  var gas = !!(window.google && google.script && google.script.run) || /googleusercontent\.com$/.test(location.hostname);
+  window.MARK_IN_GAS = gas;
+  if (gas) return;
+  var l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l);
+  document.write('<script src="config.js"><\/script><script src="gas-bridge.js"><\/script><script src="pwa.js"><\/script>');
+})();
+</script>
 <script>
 (function () {
   function fail(msg) {
@@ -622,14 +629,51 @@
   if (window.MARK_BRIDGE_ERROR) { fail(window.MARK_BRIDGE_ERROR); }
   // รอให้ไลบรารีแผนที่ (defer) โหลดก่อน แล้วจึงเริ่มแอป
   document.addEventListener('DOMContentLoaded', function () {
-    var el = document.createElement('script');
-    el.src = 'app.js?v=' + encodeURIComponent(APP_VERSION);
-    el.onload = function () {
-      if (window.__MARK_ADMIN_APP_VERSION__ !== APP_VERSION) { fail('ไฟล์แอปไม่ตรงเวอร์ชัน กรุณาอัปโหลดไฟล์ชุดเดียวกันทั้งหมด'); return; }
+    var KEY = 'mark_appjs:' + APP_VERSION;
+    function started() {
+      if (window.__MARK_ADMIN_APP_VERSION__ !== APP_VERSION) {
+        try { localStorage.removeItem(KEY); } catch (e) {}
+        fail('ไฟล์แอปไม่ตรงเวอร์ชัน กรุณาอัปโหลดไฟล์ชุดเดียวกันทั้งหมด'); return;
+      }
       try { setupLabels(); } catch (e) { console.error(e); }
-    };
-    el.onerror = function () { fail('โหลดแอปไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วเปิดใหม่'); };
-    document.body.appendChild(el);
+    }
+    function runCode(code) {
+      var el = document.createElement('script');
+      el.textContent = code;
+      document.body.appendChild(el);   // สคริปต์แบบ inline ทำงานทันทีเมื่อเพิ่มเข้าหน้า
+      started();
+    }
+    if (!window.MARK_IN_GAS) {
+      var el = document.createElement('script');
+      el.src = 'app.js?v=' + encodeURIComponent(APP_VERSION);
+      el.onload = started;
+      el.onerror = function () { fail('โหลดแอปไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วเปิดใหม่'); };
+      document.body.appendChild(el);
+      return;
+    }
+    // บน Google Apps Script: ใช้โค้ดที่เก็บในเครื่อง (ตามเวอร์ชัน) ถ้ามี ไม่ต้องดึงซ้ำทุกครั้งที่เปิดแอป
+    var cached = null;
+    try { cached = localStorage.getItem(KEY); } catch (e) {}
+    if (cached) { runCode(cached); return; }
+    if (!window.google || !google.script || !google.script.run) { fail('ไม่พบการเชื่อมต่อ Google Apps Script กรุณาเปิดผ่านลิงก์ Web App'); return; }
+    google.script.run.withSuccessHandler(function (b64) {
+      var code;
+      try {
+        var bin = atob(b64), u = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+        code = new TextDecoder('utf-8').decode(u);
+      } catch (e) { fail('ถอดรหัสไฟล์แอปไม่สำเร็จ: ' + (e && e.message || e)); return; }
+      try {
+        for (var j = localStorage.length - 1; j >= 0; j--) {
+          var k = localStorage.key(j);
+          if (k && k.indexOf('mark_appjs:') === 0 && k !== KEY) localStorage.removeItem(k);   // ล้างเวอร์ชันเก่า
+        }
+        localStorage.setItem(KEY, code);
+      } catch (e) {}
+      runCode(code);
+    }).withFailureHandler(function (e) {
+      fail('โหลดแอปไม่สำเร็จ: ' + (e && e.message || e));
+    }).getAppJs();
   });
 })();
 </script>
