@@ -1,7 +1,7 @@
-MARK.SATHINGPHRA แอปมือถือ (PWA)  เวอร์ชัน sheets7-20261201-r81-quiet-refresh
+MARK.SATHINGPHRA แอปมือถือ (PWA)  เวอร์ชัน sheets7-20261202-r84-mobile-cards
 
 ขั้นที่ 1  เตรียมเซิร์ฟเวอร์ (Apps Script)
- 1. วาง Code.gs, Index.html, Appbundle.gs เวอร์ชัน r81 แล้ว Deploy > Manage deployments > แก้ไข > New version
+ 1. วาง Code.gs, Index.html, Appbundle.gs เวอร์ชัน r84 แล้ว Deploy > Manage deployments > แก้ไข > New version
  2. ตั้งค่า Execute as: Me  และ Who has access: Anyone
  3. คัดลอกลิงก์ Web App (ลงท้าย /exec) ทดสอบโดยเปิด  ลิงก์/exec?ping=1  ต้องเห็น {"ok":true,...}
 
@@ -23,5 +23,5 @@ MARK.SATHINGPHRA แอปมือถือ (PWA)  เวอร์ชัน she
 การอัปเดตในอนาคต
  หน้าแอปบนเว็บนี้แยกจาก Apps Script ถ้าแก้หน้าจอหรือฟังก์ชัน ต้องอัปโหลดชุดไฟล์ใหม่ด้วย
  (เก็บลิงก์ใน config.js ไว้ และเก็บโฟลเดอร์ icons ไว้ในชุดเดียวกัน) ใช้งานต้องมีอินเทอร์เน็ต
- ไฟล์ที่ต้องเป็นเวอร์ชันเดียวกัน: index.html, app.js, sw.js (r81) และฝั่ง Apps Script (Code.gs, Index.html, Appbundle.gs r81)
+ ไฟล์ที่ต้องเป็นเวอร์ชันเดียวกัน: index.html, app.js, sw.js (r84) และฝั่ง Apps Script (Code.gs, Index.html, Appbundle.gs r84)
  หลังอัปโหลดชุดใหม่ ให้ปิดแอปแล้วเปิดใหม่ 2 ครั้ง เพื่อให้ Service Worker รุ่นใหม่ทำงาน
