@@ -1,6 +1,6 @@
 /* เก็บไฟล์หน้าแอปไว้ในเครื่อง (ไม่เก็บข้อมูลจากฐานข้อมูล) เมื่ออัปเดตไฟล์ ให้เปลี่ยนเลข CACHE */
-const CACHE = 'mark-shell-sheets7-20261201-r81-quiet-refresh-logo2';
-const SHELL = ['./', 'index.html', 'app.js?v=sheets7-20261201-r81-quiet-refresh', 'config.js', 'gas-bridge.js', 'pwa.js', 'manifest.webmanifest', 'icons/icon-192.png'];
+const CACHE = 'mark-shell-sheets7-20261202-r84-mobile-cards';
+const SHELL = ['./', 'index.html', 'app.js?v=sheets7-20261202-r84-mobile-cards', 'config.js', 'gas-bridge.js', 'pwa.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 const CDN = ['unpkg.com', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
