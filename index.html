@@ -227,6 +227,41 @@
   input[type=date]{min-width:0;max-width:100%}
 }
 </style>
+<style id="r82-ck-houses">/* r82: จำนวนบ้านที่ อสม. ดูแล / จำนวนครั้งเช็คชื่อรายบ้าน */
+.ckw-vb small.ckw-hs{display:block;color:#5637a5;font-weight:600;margin-top:1px}
+.ckw-vb em{text-align:right;line-height:1.35}
+.ckw-sum{background:#f7f3fc;border-radius:12px;padding:8px 10px;margin:2px 0 8px}
+.ckw-sumh{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:#4b306c}
+.ckw-sumh b{font-size:15px;color:#6536A8}
+.ckw-hd{margin-top:6px}.ckw-hd summary{cursor:pointer;font-size:12.5px;font-weight:600;color:#5637a5;padding:4px 0}
+.ckw-hr{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:5px 0;border-bottom:1px dashed #e4d9f2}
+.ckw-hr b{white-space:nowrap;color:#166534}.ckw-hr.zero b{color:#b45309}
+</style>
+<style id="r84-mobile-cards">/* r84: มือถือ — รายชื่อบ้าน/รายชื่อ อสม. แสดงเป็นการ์ด เห็นครบทุกคอลัมน์โดยไม่ต้องเลื่อนตารางซ้อน */
+@media (max-width:899px){
+  #main #page-adminhouses #ahTable,#main #page-volunteers #avTable{overflow:visible!important;max-height:none!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important}
+  #main #page-adminhouses .ah-directory,#main #page-volunteers .av-directory-table{display:block!important;min-width:0!important;width:100%!important;border:0!important;background:transparent!important;border-collapse:separate!important}
+  #main #page-adminhouses .ah-directory thead,#main #page-volunteers .av-directory-table thead{display:none!important}
+  #main #page-adminhouses .ah-directory tbody,#main #page-volunteers .av-directory-table tbody{display:block!important}
+  #main #page-adminhouses .ah-directory tbody tr,#main #page-volunteers .av-directory-table tbody tr{display:block!important;background:#fff!important;border:1px solid #e3edf4!important;border-radius:14px!important;margin:0 0 10px!important;padding:4px 12px!important;box-shadow:0 3px 10px #2147610d!important}
+  #main #page-adminhouses .ah-directory tbody td,#main #page-volunteers .av-directory-table tbody td{display:flex!important;justify-content:space-between;align-items:center;gap:12px;width:auto!important;min-width:0!important;max-width:none!important;padding:8px 0!important;border:0!important;border-bottom:1px dashed #e6eff5!important;border-radius:0!important;background:transparent!important;white-space:normal!important;text-align:right!important;overflow-wrap:anywhere;font-size:13.5px}
+  #main #page-adminhouses .ah-directory tbody td:last-child,#main #page-volunteers .av-directory-table tbody td:last-child{border-bottom:0!important}
+  #main #page-adminhouses .ah-directory tbody td::before,#main #page-volunteers .av-directory-table tbody td::before{content:attr(data-label)!important;flex:0 0 36%;text-align:left;color:#81758d;font-weight:600;font-size:12.5px}
+  #main #page-adminhouses .ah-directory tbody td:not([data-label])::before,#main #page-volunteers .av-directory-table tbody td:not([data-label])::before{display:none}
+  #main #page-adminhouses .ah-directory tbody td:not([data-label]),#main #page-volunteers .av-directory-table tbody td:not([data-label]){display:block!important;text-align:center!important}
+  #main #page-adminhouses .ah-directory tbody td>small,#main #page-volunteers .av-directory-table tbody td>small{text-align:right}
+  /* อสม. ผู้ดูแล: ช่องเลือกเต็มความกว้าง */
+  #main #page-adminhouses .ah-directory tbody td.ah-osm-cell{flex-direction:column;align-items:stretch;gap:6px;text-align:left!important}
+  #main #page-adminhouses .ah-directory tbody td.ah-osm-cell::before{flex:none}
+  #main #page-adminhouses .ah-directory .ah-osm-wrap{width:100%}
+  #main #page-adminhouses .ah-directory .ah-osm-input{width:100%;min-width:0}
+  #main #page-adminhouses .ah-directory tbody td.ah-actions,#main #page-volunteers .av-directory-table tbody td.av-actions{justify-content:flex-end;flex-wrap:wrap}
+  #main #page-volunteers .av-directory-table tbody td.av-status-cell{align-items:flex-start}
+  #main #page-volunteers .av-directory-table tbody td.av-status-cell>*{text-align:right}
+  .ah-pager{flex-wrap:wrap;gap:8px}
+}
+#page-adminhouses #ahTable,#page-volunteers #avTable{touch-action:pan-x pan-y}
+</style>
 </head>
 <body data-admin-ui="three-pages-v3">
 <div class="app">
@@ -307,6 +342,8 @@
       <div class="admin-top" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
         <input id="avSearch" placeholder="ค้นหาหน่วยบริการ / ชื่อ อสม. / ตำบล / หมู่ที่ / บ้านเลขที่" style="flex:1;min-width:180px"/>
         <select id="avUnit" aria-label="กรองหน่วยบริการ"><option value="">ทุกหน่วยบริการ</option></select>
+        <select id="avTambon" aria-label="กรองตำบล"><option value="">ทุกตำบล</option></select>
+        <select id="avMoo" aria-label="กรองหมู่ที่"><option value="">ทุกหมู่ที่</option></select>
         <select id="avStatus" aria-label="กรองสถานะข้อมูล"><option value="">ทุกสถานะ</option><option value="complete">ข้อมูลครบ</option><option value="incomplete">ข้อมูลไม่ครบ</option></select>
         <button type="button" class="ad-button" id="avIncomplete" aria-pressed="false">เฉพาะข้อมูลไม่ครบ <span id="avIncompleteCount">(0)</span></button>
         <button type="button" class="ad-button" id="avExport">ส่งออก Excel (CSV)</button>
@@ -323,6 +360,8 @@
       <div class="admin-top" style="display:flex;flex-wrap:wrap;gap:8px">
         <input id="ahSearch" placeholder="ค้นหาหน่วยบริการ / ตำบล / หมู่ที่ / รหัสบ้าน / บ้านเลขที่ / เจ้าของบ้าน / อสม." style="flex:2;min-width:190px" />
         <select id="ahUnit" style="flex:1;min-width:150px"><option value="">ทุกหน่วยบริการ</option></select>
+        <select id="ahTambon" aria-label="กรองตำบล" style="flex:1;min-width:130px"><option value="">ทุกตำบล</option></select>
+        <select id="ahMoo" aria-label="กรองหมู่ที่" style="flex:1;min-width:120px"><option value="">ทุกหมู่ที่</option></select>
         <select id="ahStatus" style="flex:1;min-width:145px"><option value="">ทุกสถานะ</option><option value="unassigned">ยังไม่มี อสม.</option><option value="assigned">มี อสม. แล้ว</option></select>
         <button type="button" class="ad-button" id="ahExport">ส่งออก Excel (CSV)</button>
       </div>
@@ -618,7 +657,7 @@
     });
     apply();
   }
-  var APP_VERSION = 'sheets7-20261201-r81-quiet-refresh';
+  var APP_VERSION = 'sheets7-20261202-r84-mobile-cards';
   var requiredIds = ['lvToolBtn','lvToolItems','lvMinBtn','page-lvmap','lvmap','lvFrom','lvTo','lvFUnit','lvFTambon','lvFMoo','page-admin','adFrom','adTo','adCards','adPies','adFilterPanel','page-areas','arFrom','arTo','arTable','page-volunteers','avFrom','avTo','avTable','avUnit','avStatus','page-adminhouses','ahTable','page-settings','page-track','mAdd','page-adminmap','houseAdminMap','page-denguemap','dengueMap','dgFBtn','dgSearch','dgZoneMode','hmSearch','hmUnit','hmTambon','hmVillage','hmVolunteer','ahSearch','page-checkins','ckFrom','ckTo','ckFUnit','ckFTambon','ckFVillage','ckCards','ckNote'];
   var missing = requiredIds.filter(function (id) { return !document.getElementById(id); });
   if (missing.length) {
