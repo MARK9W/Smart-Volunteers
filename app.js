@@ -1,4 +1,4 @@
-window.__MARK_ADMIN_APP_VERSION__ = 'sheets7-20261201-r81-quiet-refresh';
+window.__MARK_ADMIN_APP_VERSION__ = 'sheets7-20261202-r84-mobile-cards';
 const $ = s => document.querySelector(s);
 (function(){const s=$('#logoimg').src;document.querySelectorAll('img[data-logo]').forEach(i=>i.src=s);$('#fav').href=s;$('#fav2').href=s;})();
 let TOKEN = null, USER = null, MAXD = 5, HOUSES = [], period = currentWeekPeriod();
@@ -1760,12 +1760,45 @@ function avMissingReasons(r){
   else if((r.houseList||[]).some(h=>!String(h.moo||'').trim())) problems.push('บ้านที่ดูแลไม่มีหมู่ที่');
   return problems;
 }
+/* r83: ตัวกรองตำบล / หมู่ที่ (หน้ารายชื่อบ้าน + หน้ารายชื่อ อสม.) */
+function areaFill(sel,items,allLabel){
+  if(!sel)return '';
+  const old=sel.value,sig=items.map(x=>x[0]+':'+x[1]).join('|');
+  if(sel.dataset.sig!==sig){
+    sel.innerHTML='<option value="">'+esc(allLabel)+'</option>'+items.map(x=>'<option value="'+esc(x[0])+'">'+esc(x[1])+'</option>').join('');
+    sel.dataset.sig=sig;
+  }
+  sel.value=items.some(x=>x[0]===old)?old:'';
+  return sel.value;
+}
+function areaTambonName(t){return String(t==null?'':t).trim()||'ไม่ระบุตำบล';}
+function areaMooName(m){return String(m==null?'':m).trim().replace(/^'/,'')||'-';}
+function areaSortMoo(a,b){return (parseInt(a,10)||1e6)-(parseInt(b,10)||1e6)||String(a).localeCompare(String(b),'th',{numeric:true});}
+function areaTambonItems(rows){return [...new Set(rows.map(r=>areaTambonName(r.tambon)))].sort((a,b)=>a.localeCompare(b,'th')).map(t=>[t,t]);}
+function areaMooItems(mooLists){const s=new Set();mooLists.forEach(l=>l.forEach(m=>s.add(areaMooName(m))));return [...s].sort(areaSortMoo).map(m=>[m,'หมู่ '+m]);}
+function avFillArea(all){
+  const unit=(($('#avUnit')||{}).value)||'';
+  const inUnit=all.filter(r=>!unit||String(r.unit||'')===unit);
+  const tb=areaFill($('#avTambon'),areaTambonItems(inUnit),'ทุกตำบล');
+  const inTb=inUnit.filter(r=>!tb||areaTambonName(r.tambon)===tb);
+  areaFill($('#avMoo'),areaMooItems(inTb.filter(r=>!r.ambiguous).map(r=>(r.houseList||[]).map(h=>h.moo))),'ทุกหมู่ที่');
+}
+function ahFillArea(){
+  const all=(AH_DATA&&AH_DATA.houses)||[],unit=(($('#ahUnit')||{}).value)||'';
+  const inUnit=all.filter(h=>!unit||h.unit===unit);
+  const tb=areaFill($('#ahTambon'),areaTambonItems(inUnit),'ทุกตำบล');
+  const inTb=inUnit.filter(h=>!tb||areaTambonName(h.tambon)===tb);
+  areaFill($('#ahMoo'),areaMooItems([inTb.map(h=>h.moo)]),'ทุกหมู่ที่');
+}
 function avFilteredRows(){
   const all=(AD_DATA&&AD_DATA.volunteers)||[];
   const q=((($('#avSearch')||{}).value)||'').trim().toLocaleLowerCase('th');
   const unit=(($('#avUnit')||{}).value)||'';
   const status=(($('#avStatus')||{}).value)||'';
+  const tambon=(($('#avTambon')||{}).value)||'', moo=(($('#avMoo')||{}).value)||'';
   return all.filter(r=> (!unit || String(r.unit||'')===unit) &&
+    (!tambon || areaTambonName(r.tambon)===tambon) &&
+    (!moo || (!r.ambiguous && (r.houseList||[]).some(h=>areaMooName(h.moo)===moo))) &&
     (!status || (status==='incomplete')===(avMissingReasons(r).length>0)) &&
     (!AV_INCOMPLETE_ONLY||avMissingReasons(r).length>0) &&
     [r.username,r.name,r.unit,r.unitName,r.tambon,r.amphoe,...(r.houseList||[]).map(h=>String(h.moo||'')+' '+String(h.houseNo||'')),...avMissingReasons(r)]
@@ -1805,6 +1838,7 @@ function renderVolunteerDirectory(){
       if(units.some(x=>x[0]===oldVal)) unitSel.value=oldVal;
     }
   }
+  avFillArea(all);
   const data=avFilteredRows();
   adminSetText('#avScope',adminScope(d));
   adminSetHTML('#avCards',[adminCard('อสม. จากฐานข้อมูล',adminN(all.length),'คน'),adminCard('ข้อมูลไม่ครบ',adminN(nMissing),'คน'),adminCard('บ้านในความดูแล',adminN((d.summary||{}).houses),'หลัง'),adminCard('เยี่ยมบ้าน',adminN((d.summary||{}).visits),'ครั้ง')].join(''));
@@ -2220,6 +2254,8 @@ adminOn('#adOpenArea','click',()=>go('areas'));
 adminOn('#arSearch','input',()=>renderAreaPerformance());
 adminOn('#avSearch','input',()=>renderVolunteerDirectory());
 adminOn('#avUnit','change',()=>renderVolunteerDirectory());
+adminOn('#avTambon','change',()=>renderVolunteerDirectory());
+adminOn('#avMoo','change',()=>renderVolunteerDirectory());
 adminOn('#avStatus','change',()=>renderVolunteerDirectory());
 adminOn('#avIncomplete','click',()=>{AV_INCOMPLETE_ONLY=!AV_INCOMPLETE_ONLY;renderVolunteerDirectory();});
 adminOn('#avExport','click',avExportExcel);
@@ -2257,7 +2293,8 @@ async function loadAdminHouseList(force,keepPage){
 function adminHousesFiltered(){
   if(!AH_DATA)return [];
   const q=String($('#ahSearch').value||'').trim().toLocaleLowerCase('th'),unit=$('#ahUnit').value,status=$('#ahStatus').value;
-  return (AH_DATA.houses||[]).filter(h=>(!unit||h.unit===unit)&&(!status||(status==='assigned'?!!h.volunteer:!h.volunteer))&&
+  const tambon=(($('#ahTambon')||{}).value)||'',moo=(($('#ahMoo')||{}).value)||'';
+  return (AH_DATA.houses||[]).filter(h=>(!unit||h.unit===unit)&&(!tambon||areaTambonName(h.tambon)===tambon)&&(!moo||areaMooName(h.moo)===moo)&&(!status||(status==='assigned'?!!h.volunteer:!h.volunteer))&&
     [h.id,h.unit,h.unitName,h.tambon,h.moo,h.houseNo,h.owner,h.volunteer,h.username].join(' ').toLocaleLowerCase('th').includes(q));
 }
 /* r76: ตารางรายชื่อบ้าน — อสม. เป็นดรอปดาวพิมพ์ค้นหาได้ + ปุ่มบันทึก + ปุ่มแก้ไข/ลบ */
@@ -2321,6 +2358,7 @@ function ahMove(delta){
 function renderAdminHouses(){
   if(!AH_DATA)return;
   ahDropHide();
+  ahFillArea();
   const all=AH_DATA.houses||[],data=adminHousesFiltered();
   const totalPages=Math.max(1,Math.ceil(data.length/AH_PAGE_SIZE));AH_PAGE=Math.max(0,Math.min(AH_PAGE,totalPages-1));
   const visible=data.slice(AH_PAGE*AH_PAGE_SIZE,(AH_PAGE+1)*AH_PAGE_SIZE);AH_VISIBLE=visible;
@@ -2328,11 +2366,11 @@ function renderAdminHouses(){
   adminSetText('#ahCount','แสดง '+data.length+' จาก '+all.length+' หลัง · ยังไม่มี อสม. '+all.filter(h=>!h.volunteer).length+' หลัง');
   const html=visible.map((h,i)=>{
     const p=AH_PENDING.get(h.id),val=p?p.text:(h.volunteer||''),dirty=String(val).trim()!==String(h.volunteer||'').trim();
-    return `<tr data-i="${i}"><td>${esc(h.unitName||h.unit||'-')}<small style="display:block;color:#788">${esc(h.unit||'')}</small></td><td>${esc(h.tambon||'ไม่ระบุตำบล')}</td><td>${esc(h.moo||'-')}</td><td><strong>${esc(h.houseNo||'-')}</strong><small style="display:block;color:#788">${esc(h.id||'-')}</small></td><td>${esc(h.owner||'-')}</td>`+
-      `<td class="ah-osm-cell"><div class="ah-osm-wrap"><input class="ah-osm-input" data-i="${i}" value="${esc(val)}" placeholder="เลือกหรือพิมพ์ชื่อ อสม." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-label="อสม. ผู้ดูแลบ้านเลขที่ ${esc(h.houseNo||'')}"><span class="ah-osm-arrow" aria-hidden="true">⌄</span></div>`+
+    return `<tr data-i="${i}"><td data-label="หน่วยบริการ">${esc(h.unitName||h.unit||'-')}<small style="display:block;color:#788">${esc(h.unit||'')}</small></td><td data-label="ตำบล">${esc(h.tambon||'ไม่ระบุตำบล')}</td><td data-label="หมู่ที่">${esc(h.moo||'-')}</td><td data-label="บ้านเลขที่ / รหัสบ้าน"><strong>${esc(h.houseNo||'-')}</strong><small style="display:block;color:#788">${esc(h.id||'-')}</small></td><td data-label="เจ้าของบ้าน">${esc(h.owner||'-')}</td>`+
+      `<td class="ah-osm-cell" data-label="อสม. ผู้ดูแล"><div class="ah-osm-wrap"><input class="ah-osm-input" data-i="${i}" value="${esc(val)}" placeholder="เลือกหรือพิมพ์ชื่อ อสม." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-label="อสม. ผู้ดูแลบ้านเลขที่ ${esc(h.houseNo||'')}"><span class="ah-osm-arrow" aria-hidden="true">⌄</span></div>`+
       `${h.volunteer&&!h.username?'<small class="ah-warn">ยังไม่เชื่อมบัญชีผู้ใช้</small>':''}`+
       `<div class="ah-osm-actions" ${dirty?'':'hidden'}><button type="button" class="ah-action ah-save" data-i="${i}">💾 บันทึก</button><button type="button" class="ah-action ah-cancel" data-i="${i}">ยกเลิก</button></div></td>`+
-      `<td class="ah-actions"><button type="button" class="ah-action ah-edit" data-i="${i}">✏️ แก้ไข</button><button type="button" class="ah-action ah-del" data-i="${i}">🗑️ ลบ</button></td></tr>`;
+      `<td class="ah-actions" data-label="จัดการ"><button type="button" class="ah-action ah-edit" data-i="${i}">✏️ แก้ไข</button><button type="button" class="ah-action ah-del" data-i="${i}">🗑️ ลบ</button></td></tr>`;
   }).join('');
   adminSetHTML('#ahTable',`<div class="ah-pager"><span>หน้า ${AH_PAGE+1} / ${totalPages} · แสดง ${data.length.toLocaleString('th-TH')} หลัง (หน้าละ ${AH_PAGE_SIZE})</span><span class="ah-pager-buttons"><button type="button" class="ah-prev" ${AH_PAGE===0?'disabled':''}>ก่อนหน้า</button><button type="button" class="ah-next" ${AH_PAGE>=totalPages-1?'disabled':''}>ถัดไป</button></span></div><table class="ad-table ah-directory"><thead><tr><th>หน่วยบริการ</th><th>ตำบล</th><th>หมู่ที่</th><th>บ้านเลขที่ / รหัสบ้าน</th><th>เจ้าของบ้าน</th><th>อสม. ผู้ดูแล</th><th>จัดการ</th></tr></thead><tbody>${html||'<tr><td colspan="7">ไม่พบบ้านตามเงื่อนไข</td></tr>'}</tbody></table>`);
   const table=$('#ahTable');
@@ -2453,6 +2491,8 @@ function ahDeleteHouse(h,onDone){
 })();
 adminOn('#ahSearch','input',()=>{AH_PAGE=0;renderAdminHouses();});
 adminOn('#ahUnit','change',()=>{AH_PAGE=0;renderAdminHouses();});
+adminOn('#ahTambon','change',()=>{AH_PAGE=0;renderAdminHouses();});
+adminOn('#ahMoo','change',()=>{AH_PAGE=0;renderAdminHouses();});
 adminOn('#ahStatus','change',()=>{AH_PAGE=0;renderAdminHouses();});
 adminOn('#ahExport','click',ahExportExcel);
 adminOn('#ahAdd','click',addAdminHouse);
@@ -2786,29 +2826,37 @@ function ckwItem(r) {
     + '<div class="ck-chips"><span class="ck-chip ' + (far ? 'warn' : 'ok') + '">ห่างบ้าน ' + Number(r.distance || 0).toLocaleString('th-TH') + ' ม.</span>' + ckNav(r) + '</div>'
     + '</div></div>';
 }
+/* r82: สรุปจำนวนบ้านที่ อสม. ดูแล และจำนวนครั้งเช็คชื่อของแต่ละบ้าน */
+function ckwHouseSummary(h) {
+  const hs = h.houses || []; if (!hs.length) return '';
+  const rows = hs.map(x => '<div class="ckw-hr' + (x.count ? '' : ' zero') + '"><span>บ้านเลขที่ ' + esc(x.houseNo || '-') + (x.moo && x.moo !== '-' ? ' · หมู่ ' + esc(x.moo) : '') + (x.village ? ' ' + esc(x.village) : '') + '</span><b>' + adminN(x.count) + ' ครั้ง</b></div>').join('');
+  return '<div class="ckw-sum"><div class="ckw-sumh"><span>ดูแล <b>' + adminN(h.totalHouses) + '</b> หลัง</span><span>เช็คชื่อแล้ว <b>' + adminN(h.visitedHouses) + '</b> หลัง</span><span>รวม <b>' + adminN(h.total) + '</b> ครั้ง</span></div>'
+    + '<details class="ckw-hd"><summary>ดูจำนวนครั้งรายบ้าน (' + adminN(hs.length) + ' หลัง)</summary>' + rows + '</details></div>';
+}
 function ckwHist(h) {
   if (!h) return '<div class="ad-note" style="padding:8px">กำลังโหลดประวัติ…</div>';
   if (h.error) return '<div class="ad-note" style="padding:8px;color:#b91c1c">' + esc(h.error) + '</div>';
-  if (!h.items.length) return '<div class="ad-note" style="padding:8px">ไม่พบประวัติการเช็คชื่อ</div>';
-  return h.items.map(ckwItem).join('') + (h.truncated ? '<div class="ad-note">แสดง ' + adminN(h.limit) + ' รายการล่าสุดจากทั้งหมด ' + adminN(h.total) + ' รายการ</div>' : '');
+  if (!h.items.length && !(h.houses && h.houses.length)) return '<div class="ad-note" style="padding:8px">ไม่พบประวัติการเช็คชื่อ</div>';
+  return ckwHouseSummary(h) + h.items.map(ckwItem).join('') + (h.truncated ? '<div class="ad-note">แสดง ' + adminN(h.limit) + ' รายการล่าสุดจากทั้งหมด ' + adminN(h.total) + ' รายการ</div>' : '');
 }
 function ckwList(w, kind) {
   if (kind === 'not') {
     if (!w.notDone.length) return '<div class="ad-note" style="padding:8px">ทุกคนเช็คชื่อแล้วในสัปดาห์นี้ 🎉</div>';
-    return w.notDone.map(v => '<div class="ckw-nv"><b>' + esc(v.name) + '</b><small>ต.' + esc(v.tambon) + ' · ' + esc(v.unitName) + (v.reason ? ' · ' + esc(v.reason) : '') + '</small></div>').join('');
+    return w.notDone.map(v => '<div class="ckw-nv"><b>' + esc(v.name) + '</b><small>ต.' + esc(v.tambon) + ' · ' + esc(v.unitName) + ' · ดูแล ' + adminN(v.houses || 0) + ' หลัง' + (v.reason ? ' · ' + esc(v.reason) : '') + '</small></div>').join('');
   }
   if (!w.done.length) return '<div class="ad-note" style="padding:8px">ยังไม่มี อสม. เช็คชื่อในสัปดาห์นี้</div>';
   return w.done.map(v => {
     const key = w.n + '|' + v.username, open = !!CKW_VOPEN[key];
     return '<div class="ckw-v"><button type="button" class="ckw-vb" data-w="' + w.n + '" data-u="' + esc(v.username) + '" aria-expanded="' + open + '">'
-      + '<span><b>' + esc(v.name) + '</b><small>ต.' + esc(v.tambon) + ' · ' + esc(v.unitName) + '</small></span>'
-      + '<em>' + adminN(v.count) + ' ครั้ง · ' + adminN(v.days) + ' วัน</em><i aria-hidden="true">▼</i></button>'
+      + '<span><b>' + esc(v.name) + '</b><small>ต.' + esc(v.tambon) + ' · ' + esc(v.unitName) + '</small>'
+      + '<small class="ckw-hs">ดูแล ' + adminN(v.houses || 0) + ' หลัง · เช็คชื่อแล้ว ' + adminN(v.visitedHouses || 0) + ' หลัง</small></span>'
+      + '<em>' + adminN(v.count) + ' ครั้ง<br>' + adminN(v.days) + ' วัน</em><i aria-hidden="true">▼</i></button>'
       + (open ? '<div class="ckw-vh">' + ckwHist(CKW_HIST[key]) + '</div>' : '') + '</div>';
   }).join('');
 }
 function renderCkWeeks() {
   const d = CKW, box = $('#ckWeeks'); if (!d || !box) return;
-  box.innerHTML = '<div class="ad-note">อสม. ตามฐานข้อมูลในพื้นที่ที่เลือก ' + adminN(d.total) + ' คน · แตะตัวเลขเพื่อดูรายชื่อ และแตะชื่อ อสม. เพื่อดูประวัติเช็คชื่อรายวัน</div>'
+  box.innerHTML = '<div class="ad-note">อสม. ตามฐานข้อมูลในพื้นที่ที่เลือก ' + adminN(d.total) + ' คน · ดูแลบ้านรวม ' + adminN(d.totalHouses || 0) + ' หลัง · แตะตัวเลขเพื่อดูรายชื่อ และแตะชื่อ อสม. เพื่อดูประวัติเช็คชื่อรายวัน</div>'
     + d.weeks.map(w => {
       const o = CKW_OPEN[w.n] || '';
       return '<div class="ckw-card"><div class="ckw-h"><b>สัปดาห์ที่ ' + w.n + '</b><small>' + esc(ckwRangeText(w)) + '</small></div>'
@@ -2823,7 +2871,8 @@ async function ckwLoadHist(w, u) {
   try {
     const r = await call('api_adminCheckinUser', TOKEN, u, w.fromDate, w.toDate);
     if (!r || !r.ok) throw new Error((r && r.error) || 'โหลดประวัติไม่สำเร็จ');
-    CKW_HIST[key] = { items: r.items || [], truncated: !!r.truncated, total: r.total, limit: r.limit };
+    CKW_HIST[key] = { items: r.items || [], truncated: !!r.truncated, total: r.total, limit: r.limit,
+      houses: r.houses || [], totalHouses: r.totalHouses || 0, visitedHouses: r.visitedHouses || 0 };
   } catch (e) { CKW_HIST[key] = { error: e.message || String(e) }; }
   renderCkWeeks();
 }
