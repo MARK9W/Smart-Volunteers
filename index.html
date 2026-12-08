@@ -237,6 +237,13 @@
 .ckw-hr{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:5px 0;border-bottom:1px dashed #e4d9f2}
 .ckw-hr b{white-space:nowrap;color:#166534}.ckw-hr.zero b{color:#b45309}
 </style>
+<style id="r85-week-status">/* r85: 3 สถานะรายสัปดาห์ */
+#ckWeeks .ckw-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#ckWeeks .ckw-b{min-width:0;width:100%;padding-left:4px;padding-right:4px}
+#ckWeeks .ckw-b.part{background:#fff7e6;color:#92400e;border-color:#f6d28b}
+#ckWeeks .ckw-b.part b{color:#b45309}
+#ckWeeks .ckw-b.part.on{box-shadow:0 0 0 2px #f59e0b}
+</style>
 <style id="r84-mobile-cards">/* r84: มือถือ — รายชื่อบ้าน/รายชื่อ อสม. แสดงเป็นการ์ด เห็นครบทุกคอลัมน์โดยไม่ต้องเลื่อนตารางซ้อน */
 @media (max-width:899px){
   #main #page-adminhouses #ahTable,#main #page-volunteers #avTable{overflow:visible!important;max-height:none!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important}
@@ -657,7 +664,7 @@
     });
     apply();
   }
-  var APP_VERSION = 'sheets7-20261202-r84-mobile-cards';
+  var APP_VERSION = 'sheets7-20261208-r85-week-status';
   var requiredIds = ['lvToolBtn','lvToolItems','lvMinBtn','page-lvmap','lvmap','lvFrom','lvTo','lvFUnit','lvFTambon','lvFMoo','page-admin','adFrom','adTo','adCards','adPies','adFilterPanel','page-areas','arFrom','arTo','arTable','page-volunteers','avFrom','avTo','avTable','avUnit','avStatus','page-adminhouses','ahTable','page-settings','page-track','mAdd','page-adminmap','houseAdminMap','page-denguemap','dengueMap','dgFBtn','dgSearch','dgZoneMode','hmSearch','hmUnit','hmTambon','hmVillage','hmVolunteer','ahSearch','page-checkins','ckFrom','ckTo','ckFUnit','ckFTambon','ckFVillage','ckCards','ckNote'];
   var missing = requiredIds.filter(function (id) { return !document.getElementById(id); });
   if (missing.length) {
