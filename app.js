@@ -1,4 +1,4 @@
-window.__MARK_ADMIN_APP_VERSION__ = 'sheets7-20261202-r84-mobile-cards';
+window.__MARK_ADMIN_APP_VERSION__ = 'sheets7-20261208-r85-week-status';
 const $ = s => document.querySelector(s);
 (function(){const s=$('#logoimg').src;document.querySelectorAll('img[data-logo]').forEach(i=>i.src=s);$('#fav').href=s;$('#fav2').href=s;})();
 let TOKEN = null, USER = null, MAXD = 5, HOUSES = [], period = currentWeekPeriod();
@@ -2839,17 +2839,20 @@ function ckwHist(h) {
   if (!h.items.length && !(h.houses && h.houses.length)) return '<div class="ad-note" style="padding:8px">ไม่พบประวัติการเช็คชื่อ</div>';
   return ckwHouseSummary(h) + h.items.map(ckwItem).join('') + (h.truncated ? '<div class="ad-note">แสดง ' + adminN(h.limit) + ' รายการล่าสุดจากทั้งหมด ' + adminN(h.total) + ' รายการ</div>' : '');
 }
+/* r85: ครบ = เช็คชื่อบ้านที่ดูแลครบทุกหลังในสัปดาห์นั้น */
+function ckwFull(v) { return Number(v.houses) > 0 && Number(v.visitedHouses) >= Number(v.houses); }
 function ckwList(w, kind) {
   if (kind === 'not') {
     if (!w.notDone.length) return '<div class="ad-note" style="padding:8px">ทุกคนเช็คชื่อแล้วในสัปดาห์นี้ 🎉</div>';
     return w.notDone.map(v => '<div class="ckw-nv"><b>' + esc(v.name) + '</b><small>ต.' + esc(v.tambon) + ' · ' + esc(v.unitName) + ' · ดูแล ' + adminN(v.houses || 0) + ' หลัง' + (v.reason ? ' · ' + esc(v.reason) : '') + '</small></div>').join('');
   }
-  if (!w.done.length) return '<div class="ad-note" style="padding:8px">ยังไม่มี อสม. เช็คชื่อในสัปดาห์นี้</div>';
-  return w.done.map(v => {
+  const list = w.done.filter(v => ckwFull(v) === (kind === 'full'));
+  if (!list.length) return '<div class="ad-note" style="padding:8px">' + (kind === 'full' ? 'ยังไม่มี อสม. ที่เช็คชื่อบ้านครบในสัปดาห์นี้' : 'ไม่มี อสม. ที่เช็คชื่อบ้านยังไม่ครบในสัปดาห์นี้') + '</div>';
+  return list.map(v => {
     const key = w.n + '|' + v.username, open = !!CKW_VOPEN[key];
     return '<div class="ckw-v"><button type="button" class="ckw-vb" data-w="' + w.n + '" data-u="' + esc(v.username) + '" aria-expanded="' + open + '">'
       + '<span><b>' + esc(v.name) + '</b><small>ต.' + esc(v.tambon) + ' · ' + esc(v.unitName) + '</small>'
-      + '<small class="ckw-hs">ดูแล ' + adminN(v.houses || 0) + ' หลัง · เช็คชื่อแล้ว ' + adminN(v.visitedHouses || 0) + ' หลัง</small></span>'
+      + '<small class="ckw-hs">ดูแล ' + adminN(v.houses || 0) + ' หลัง · เช็คชื่อแล้ว ' + adminN(v.visitedHouses || 0) + ' หลัง' + (kind === 'part' ? ' · เหลือ ' + adminN(Math.max(0, (v.houses || 0) - (v.visitedHouses || 0))) + ' หลัง' : '') + '</small></span>'
       + '<em>' + adminN(v.count) + ' ครั้ง<br>' + adminN(v.days) + ' วัน</em><i aria-hidden="true">▼</i></button>'
       + (open ? '<div class="ckw-vh">' + ckwHist(CKW_HIST[key]) + '</div>' : '') + '</div>';
   }).join('');
@@ -2861,7 +2864,8 @@ function renderCkWeeks() {
       const o = CKW_OPEN[w.n] || '';
       return '<div class="ckw-card"><div class="ckw-h"><b>สัปดาห์ที่ ' + w.n + '</b><small>' + esc(ckwRangeText(w)) + '</small></div>'
         + '<div class="ckw-btns">'
-        + '<button type="button" class="ckw-b ok' + (o === 'done' ? ' on' : '') + '" data-w="' + w.n + '" data-k="done"><b>' + adminN(w.done.length) + '</b><span>เช็คชื่อแล้ว (คน)</span></button>'
+        + '<button type="button" class="ckw-b ok' + (o === 'full' ? ' on' : '') + '" data-w="' + w.n + '" data-k="full"><b>' + adminN(w.done.filter(ckwFull).length) + '</b><span>เช็คชื่อบ้านครบแล้ว (คน)</span></button>'
+        + '<button type="button" class="ckw-b part' + (o === 'part' ? ' on' : '') + '" data-w="' + w.n + '" data-k="part"><b>' + adminN(w.done.filter(v => !ckwFull(v)).length) + '</b><span>เช็คชื่อบ้านยังไม่ครบ (คน)</span></button>'
         + '<button type="button" class="ckw-b no' + (o === 'not' ? ' on' : '') + '" data-w="' + w.n + '" data-k="not"><b>' + adminN(w.notDone.length) + '</b><span>ยังไม่เช็คชื่อ (คน)</span></button>'
         + '</div>' + (o ? '<div class="ckw-list">' + ckwList(w, o) + '</div>' : '') + '</div>';
     }).join('');
